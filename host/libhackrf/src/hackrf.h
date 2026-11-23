@@ -2525,7 +2525,20 @@ typedef uint64_t fp_28_36_t;
 /**
  * Convert a fixed-point sample rate value to its corresponding integer value, rounding up to the nearest integer.
  */
-#define FP_SR(u64) (((uint64_t) u64 + ((1ULL << 36) - 1)) >> 36)
+#define FP_SR(u64) ((uint64_t) ((uint64_t) u64 + ((1ULL << 36) - 1)) >> 36)
+
+/**
+ * Pack two 4-bit samples into a single byte.
+ * Lower 4 bits are I, upper 4 bits are Q.
+ */
+#define PACK_CS4(i, q) ((int8_t) (((q & 0x0F) << 4) | (i & 0x0F)))
+
+/**
+ * Unpack two 4-bit samples from a single byte.
+ * Lower 4 bits are I, upper 4 bits are Q.
+ */
+#define UNPACK_CS4_I(packed) ((int8_t) ((uint8_t) packed << 4) >> 4)
+#define UNPACK_CS4_Q(packed) ((int8_t) ((uint8_t) packed & 0xF0) >> 4)
 
 /**
  * Convert ASCII string to a 64 bit fixed-point number with a given number of bits of accuracy.
@@ -2576,16 +2589,39 @@ extern ADDAPI int ADDCALL hackrf_radio_set_frequency_explicit(
 /**
  * Set the radio sample rate to a fractional, fixed-point value.
  *
- * This function does not automatically configure the baseband filter bandwidth, so any calls to this function should be followed by @ref hackrf_set_baseband_filter_bandwidth should it require adjustment.
+ * This function does not automatically configure the baseband filter
+ * bandwidth, so any calls to this function should be followed by @ref
+ * hackrf_set_baseband_filter_bandwidth should it require adjustment.
+ *
+ * Resampling is only supported on the standard and extended precision
+ * bitstreams for HackRF Pro:
+ *
+ *   Standard: 1x, 2x, 4x, 8x, 16x and 32x.
+ #   Extended Precision: 16x, 32x, 64x and 128x.
  *
  * @param[in] device device to configure
- * @param[in] sps samples per second
+ * @param[in] sample_rate samples per second
+ * @param[in] resample_rate resampling rate. Setting this value to 0 will select the
+ *            highest supported value. (HackRF Pro)
  * @return @ref HACKRF_SUCCESS on success or @ref hackrf_error variant
  * @ingroup configuration
  */
 extern ADDAPI int ADDCALL hackrf_radio_set_sample_rate(
 	hackrf_device* device,
-	const fp_28_36_t freq_hz);
+	const fp_28_36_t sample_rate,
+	const uint64_t resample_rate);
+
+/**
+ * Get the radio sample rate.
+ *
+ * @param[in] device device to configure
+ * @param[out] sample_rate samples per second
+ * @param[out] resample_rate resampling rate
+ */
+extern ADDAPI int ADDCALL hackrf_radio_get_sample_rate(
+	hackrf_device* device,
+	fp_28_36_t* const sample_rate,
+	uint64_t* const resample_rate);
 
 #ifdef __cplusplus
 } // __cplusplus defined.
