@@ -30,6 +30,7 @@
 
 #include "usb.h"
 #include "usb_queue.h"
+#include "usb_request.h"
 #include "usb_standard_request.h"
 #include "usb_type.h"
 
@@ -561,6 +562,11 @@ void usb_endpoint_init(const usb_endpoint_t* const endpoint, const bool enable_z
 	// TODO: Should NAK be enabled? I'm kinda squishy on this...
 	//USB0_ENDPTNAKEN |=
 	//	USB0_ENDPTNAKEN_EPRNE(1 << endpoint_out->number);
+	/*if (!usb_endpoint_is_in(endpoint->address)) {
+		const uint_fast8_t endpoint_number =
+			usb_endpoint_number(endpoint->address);
+		USB0_ENDPTNAKEN |= USB0_ENDPTNAKEN_EPRNE(1 << endpoint_number);
+	}*/
 
 	usb_endpoint_set_type(endpoint, transfer_type);
 
@@ -636,10 +642,12 @@ static void usb_check_for_transfer_events(void)
 
 void usb0_isr(void)
 {
+	p20_set(0, 1);
 	const uint32_t status = usb_get_status();
 
 	if (status == 0) {
 		// Nothing to do.
+		p20_set(0, 0);
 		return;
 	}
 
@@ -684,5 +692,26 @@ void usb0_isr(void)
 	if (status & USB0_USBSTS_D_NAKI) {
 		// Both the TX/RX endpoint NAK bit and corresponding TX/RX endpoint
 		// NAK enable bit are set.
+
+		p20_set(5, 1);
+		// Clear endpoint NAK flag
+		USB0_ENDPTNAK &= USB0_ENDPTNAKEN;
+
+		if (NAK_ENDPOINT != NULL) {
+			usb_request_status_t status =
+				usb_request(NAK_ENDPOINT, NAK_STAGE);
+			if (status == USB_REQUEST_STATUS_NAK) {
+				// re-enable NAK interrupt
+				//USB0_USBINTR_D |= USB0_USBINTR_D_NAKE;
+			} else {
+				// disable NAK interrupt
+				USB0_USBINTR_D &= ~USB0_USBINTR_D_NAKE;
+				NAK_ENDPOINT = NULL;
+				// transfer done
+				usb_queue_transfer_complete(NAK_ENDPOINT);
+			}
+		}
+		p20_set(5, 0);
 	}
+	p20_set(0, 0);
 }

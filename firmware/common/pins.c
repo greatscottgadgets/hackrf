@@ -35,6 +35,20 @@
 	#include "clock_io.h"
 #endif
 
+/* P20 */
+#include "gpio.h"
+#include "gpio_lpc.h"
+static gpio_t gpio_p20[] = {
+	&GPIO3_8,  // P7_0 / p20_5
+	&GPIO3_9,  // P7_1 / p20_6
+	&GPIO3_10, // P7_2 / p20_7
+	&GPIO3_11, // P7_3 / p20_8
+	&GPIO3_12, // P7_4 / p20_9
+	&GPIO3_13, // P7_5 / p20_10
+	&GPIO3_14, // P7_6 / p20_11
+	&GPIO3_15, // P7_7 / p20_12
+};
+
 void pins_shutdown(void)
 {
 	/* Configure all GPIO as Input (safe state) */
@@ -222,6 +236,25 @@ void pins_shutdown(void)
 
 	/* enable input on SCL and SDA pins */
 	SCU_SFSI2C0 = SCU_I2C0_NOMINAL;
+
+	/* Configure SCU Pin Mux for P20 as gpio we can use it for debugging stuff  */
+	scu_pinmux(scu->PINMUX_GPIO3_8, SCU_GPIO_FAST | SCU_CONF_FUNCTION0);
+	scu_pinmux(scu->PINMUX_GPIO3_9, SCU_GPIO_FAST | SCU_CONF_FUNCTION0);
+	scu_pinmux(scu->PINMUX_GPIO3_10, SCU_GPIO_FAST | SCU_CONF_FUNCTION0);
+	scu_pinmux(scu->PINMUX_GPIO3_11, SCU_GPIO_FAST | SCU_CONF_FUNCTION0);
+	scu_pinmux(scu->PINMUX_GPIO3_12, SCU_GPIO_FAST | SCU_CONF_FUNCTION0);
+	scu_pinmux(scu->PINMUX_GPIO3_13, SCU_GPIO_FAST | SCU_CONF_FUNCTION0);
+	scu_pinmux(scu->PINMUX_GPIO3_14, SCU_GPIO_FAST | SCU_CONF_FUNCTION0);
+	scu_pinmux(scu->PINMUX_GPIO3_15, SCU_GPIO_FAST | SCU_CONF_FUNCTION0);
+	for (uint8_t i = 0; i < 8; i++) {
+		gpio_output(gpio_p20[i]);
+		gpio_write(gpio_p20[i], 0);
+	}
+}
+
+void p20_set(const uint8_t index, const uint8_t value)
+{
+	gpio_write(gpio_p20[index], value & 1);
 }
 
 /* Run after pins_shutdown() and prior to enabling power supplies. */

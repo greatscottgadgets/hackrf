@@ -25,6 +25,7 @@
 
 #include <hackrf.h>
 #include "radio_limits.h"
+#include "radio_registers.h"
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -229,15 +230,15 @@ static double calculate_enob_per_sample(
 }
 
 static double calculate_full_scale_ratio(
-	uint64_t stream_power,
-	uint64_t sample_count,
+	uint64_t stream_power_now,
+	uint64_t sample_count_now,
 	enum radio_config_mode mode,
 	uint32_t resample_rate)
 {
 	const double enob = calculate_enob_per_sample(mode, resample_rate);
 	const double full_scale = (powf(2.0, enob) / 2.0) - 1.0;
 	double full_scale_ratio =
-		(double) stream_power / (sample_count * 2 * full_scale * full_scale);
+		(double) stream_power_now / (sample_count_now * 2 * full_scale * full_scale);
 	return full_scale_ratio;
 }
 
@@ -730,6 +731,7 @@ int tx_callback(hackrf_transfer* transfer)
 			break;
 		}
 		bytes_read = bytes_to_read;
+		fprintf(stderr, "bytes_read: %u  bytes_to_read: %u  amplitude: %u\n", bytes_read, bytes_to_read, amplitude);
 	} else {
 		/* Read samples from file. */
 		bytes_read = fread(transfer->buffer, 1, bytes_to_read, file);
@@ -748,6 +750,34 @@ int tx_callback(hackrf_transfer* transfer)
 			}
 		}
 	}
+
+	//fprintf(stderr, "bytes_read: %u  bytes_to_read: %u\n", bytes_read, bytes_to_read);
+	/*int16_t* buffer = NULL;
+	uint64_t sum = 0;
+	switch (transfer->buffer_shape) {
+	case 16:
+		buffer = (int16_t*) transfer->buffer;
+		for (i = 0; i < transfer->valid_length / 2; i++) {
+			int16_t value = buffer[i];
+			sum += value * value;
+		}
+		break;
+	case 4:
+		for (i = 0; i < transfer->valid_length; i++) {
+			// Lower 4 bits are I, upper 4 bits are Q
+			int8_t value_i = (int8_t) (transfer->buffer[i] << 4) >> 4;
+			int8_t value_q = (int8_t) transfer->buffer[i] >> 4;
+			sum += (value_i * value_i) + (value_q * value_q);
+		}
+		break;
+	default:
+		for (i = 0; i < transfer->valid_length; i++) {
+			int8_t value = transfer->buffer[i];
+			sum += value * value;
+		}
+		break;
+	}
+	stream_power += sum;*/
 
 	/* Now set the valid length to the bytes we put in the buffer. */
 	transfer->valid_length = bytes_read;
@@ -799,6 +829,7 @@ int tx_callback(hackrf_transfer* transfer)
 		transfer->valid_length += extra_bytes_read;
 	}
 
+
 	/* Then return normally. */
 	return 0;
 }
@@ -842,6 +873,8 @@ static void tx_complete_callback(hackrf_transfer* transfer, int success)
 	/* Update both running totals at approximately the same time. */
 	byte_count += transfer->valid_length;
 	stream_power += sum;
+
+	fprintf(stderr, "byte_count:  %u  valid_length: %u  stream_power: %llu  sum: %llu  \n", byte_count, transfer->valid_length, stream_power, sum);
 }
 
 static void flush_callback(void* flush_ctx, int success)
@@ -1426,6 +1459,7 @@ int main(int argc, char** argv)
 	}
 
 	if (resample_rate) {
+		fprintf(stderr, "RESAMPLE_RATE: %u, MIN: %llu, MAX: %llu\n", resample_rate, limits.resample_rate.min, limits.resample_rate.max);
 		fprintf(stderr,
 			"Setting resample rate to: %dx (2^%f) TODO\n",
 			resample_rate,
@@ -1450,6 +1484,7 @@ int main(int argc, char** argv)
 				"\n",
 				limits.resample_rate.min);
 			usage(&limits);
+			return EXIT_FAILURE;
 		}
 	}
 
@@ -1642,39 +1677,47 @@ int main(int argc, char** argv)
 	fp_28_36_t radio_sample_rate = 0;
 	uint64_t radio_resample_tx = 0;
 	uint64_t radio_resample_rx = 0;
+	uint64_t radio_resample_rate = 0;
 	fp_28_36_t radio_afe_rate = 0;
 
 	fp_28_36_t requested_sample_rate = 0;
 	uint64_t requested_resample_rx = 0;
 	uint64_t requested_resample_tx = 0;
+	uint64_t requested_resample_rate = 0;
 	fp_28_36_t requested_afe_rate = 0;
 
 	// via registers
-	result = hackrf_radio_read_register(device, 0, 6, &radio_sample_rate);
-	result = hackrf_radio_read_register(device, 0, 7, &radio_resample_tx);
-	result = hackrf_radio_read_register(device, 0, 8, &radio_resample_rx);
-	result = hackrf_radio_read_register(device, 0, 24, &radio_afe_rate);
-	result = hackrf_radio_read_register(device, 1, 6, &requested_sample_rate);
-	result = hackrf_radio_read_register(device, 1, 7, &requested_resample_tx);
-	result = hackrf_radio_read_register(device, 1, 8, &requested_resample_rx);
-	result = hackrf_radio_read_register(device, 1, 24, &requested_afe_rate);
+	result = hackrf_radio_read_register(device, 0, RADIO_SAMPLE_RATE, &radio_sample_rate);
+	result = hackrf_radio_read_register(device, 0, RADIO_RESAMPLE_TX, &radio_resample_tx);
+	result = hackrf_radio_read_register(device, 0, RADIO_RESAMPLE_RX, &radio_resample_rx);
+	result = hackrf_radio_read_register(device, 0, RADIO_RESAMPLE_RATE, &radio_resample_rate);
+	result = hackrf_radio_read_register(device, 0, RADIO_AFE_RATE, &radio_afe_rate);
+	result = hackrf_radio_read_register(device, 1, RADIO_SAMPLE_RATE, &requested_sample_rate);
+	result = hackrf_radio_read_register(device, 1, RADIO_RESAMPLE_TX, &requested_resample_tx);
+	result = hackrf_radio_read_register(device, 1, RADIO_RESAMPLE_RX, &requested_resample_rx);
+	result = hackrf_radio_read_register(device, 1, RADIO_RESAMPLE_RATE, &requested_resample_rate);
+	result = hackrf_radio_read_register(device, 1, RADIO_AFE_RATE, &requested_afe_rate);
 
-	printf("  sample_rate: %" PRIu64 " \t requested: %" PRIu64 "\n",
+	printf("\n");
+	printf("  radio_sample_rate: %" PRIi64 " \t requested: %" PRIi64 "\n",
 	       FP_SR(radio_sample_rate),
 	       FP_SR(requested_sample_rate));
-	printf("  afe_rate:    %" PRIu64 " \t requested: %" PRIu64 "\n",
+	printf("  radio_afe_rate:    %" PRIi64 " \t requested: %" PRIi64 "\n",
 	       FP_SR(radio_afe_rate),
 	       FP_SR(requested_afe_rate));
-	printf("  resample_tx:  %" PRIu64 " \t requested: %" PRIu64 "\n",
+	printf("  radio_resample_tx:  %" PRIi64 " \t requested: %" PRIi64 "\n",
 	       radio_resample_tx,
 	       requested_resample_tx);
-	printf("  resample_rx:  %" PRIu64 " \t requested: %" PRIu64 "\n",
+	printf("  radio_resample_rx:  %" PRIi64 " \t requested: %" PRIi64 "\n",
 	       radio_resample_rx,
 	       requested_resample_rx);
+	printf("  radio_resample_rate:  %" PRIi64 " \t requested: %" PRIi64 "\n",
+	       radio_resample_rate,
+	       requested_resample_rate);
 	printf("\n");
 
 	// via api
-	uint64_t radio_resample_rate = 0;
+	/*uint64_t*/ radio_resample_rate = 0;
 	result = hackrf_radio_get_sample_rate(
 		device,
 		&radio_sample_rate,
@@ -1892,15 +1935,18 @@ int main(int argc, char** argv)
 			if ((byte_count_now == 0) && (hw_sync)) {
 				fprintf(stderr, "Waiting for trigger...\n");
 			} else if (!((byte_count_now == 0) && (flush_complete))) {
-				/*fprintf(stderr,
+				fprintf(stderr,
 					"\ttime_difference:  %4.4f\n",
 					time_difference);
 				fprintf(stderr,
 					"\tbyte_count_now:   %" PRIu64 "\n",
 					byte_count_now);
 				fprintf(stderr,
+					"\tstream_power_now: %llu\n",
+					stream_power_now);
+				fprintf(stderr,
 					"\tsample_count_now: %f MSa/s\n",
-					sample_count_now / 1e6);*/
+					sample_count_now / 1e6);
 				//double full_scale_ratio = (double) stream_power_now / (byte_count_now * 127 * 127);
 				//double dB_full_scale = 10 * log10(full_scale_ratio) + 3.0;
 

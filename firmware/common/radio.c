@@ -323,7 +323,7 @@ static uint32_t radio_update_sample_rate(radio_t* const radio, uint64_t* bank)
 	uint64_t correction = restrict_correction(requested_correction);
 
 	// TODO these depend on the bitstream
-	// TODO we really shouldn't be conflating fucking clock rates and sample rates
+	// TODO we really shouldn't be conflating clock rates and sample rates
 	// TODO this needs to be developed into a general solution
 	// TODO we may even need a radio_limits for the firmware to be honest
 	if (requested_rate != RADIO_UNSET) {
@@ -336,6 +336,8 @@ static uint32_t radio_update_sample_rate(radio_t* const radio, uint64_t* bank)
 		}
 	}
 
+	// TODO this is exceedingly dodgy and does not handle the case where there
+	// is not yet a tx or rx mode. it simply defaults to rx.
 	const uint64_t previous_opmode = radio->config[RADIO_BANK_APPLIED][RADIO_OPMODE];
 	uint64_t opmode = bank[RADIO_OPMODE];
 	if (opmode == RADIO_UNSET) {
@@ -375,6 +377,20 @@ static uint32_t radio_update_sample_rate(radio_t* const radio, uint64_t* bank)
 			radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RX] = n;
 		}
 	}
+
+	// TODO this is a better solution
+	/*previous_n = radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE];
+	requested_n = bank[RADIO_RESAMPLE_RATE];
+	n = compute_resample_log(radio->config_mode, rate, requested_n);
+	if (n != radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE]) {
+#ifdef IS_PRALINE
+		if (IS_PRALINE) {
+			fpga_set_tx_interpolation_ratio(&fpga, n);
+		}
+#endif
+		radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE] = n;
+	}*/
+
 	new_n = (n != previous_n);
 	afe_rate = rate << n;
 	radio->config[RADIO_BANK_REQUESTED][RADIO_AFE_RATE] = afe_rate;
@@ -410,6 +426,7 @@ static fp_40_24_t compute_offset(radio_t* const radio, uint64_t opmode, uint64_t
 	fp_40_24_t offset = 0;
 	const fp_28_36_t mcu_rate = radio->config[RADIO_BANK_APPLIED][RADIO_SAMPLE_RATE];
 
+	// TODO again, same problem that opmode is not always going to be available or correct for the context
 	switch (opmode) {
 	case TRANSCEIVER_MODE_TX:
 	case TRANSCEIVER_MODE_SS:
@@ -418,6 +435,9 @@ static fp_40_24_t compute_offset(radio_t* const radio, uint64_t opmode, uint64_t
 	default:
 		n = radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RX];
 	}
+	// TODO this is a better solution
+	//n = radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE];
+
 	if ((rotation != 0) && (rotation != RADIO_UNSET) && (mcu_rate != RADIO_UNSET) &&
 	    (n != RADIO_UNSET)) {
 		const fp_40_24_t afe_rate = mcu_rate >> (12 - n);
@@ -1005,16 +1025,19 @@ static uint32_t radio_update_dc_block(radio_t* const radio, uint64_t* bank)
 
 bool radio_update(radio_t* const radio)
 {
+	p20_set(6, 1);
 	uint64_t tmp_bank[RADIO_NUM_REGS];
 	nvic_disable_irq(NVIC_USB0_IRQ);
 	uint32_t dirty = radio->regs_dirty;
 	uint32_t changed = 0;
 	if (dirty == 0) {
 		nvic_enable_irq(NVIC_USB0_IRQ);
+		p20_set(6, 0);
 		return false;
 	}
-	radio->regs_dirty = 0;
+	p20_set(7, 1);
 	memcpy(&tmp_bank[0], &(radio->config[RADIO_BANK_REQUESTED][0]), sizeof(tmp_bank));
+	//radio->regs_dirty = 0;
 	nvic_enable_irq(NVIC_USB0_IRQ);
 
 	if ((dirty & RADIO_REG_GROUP_RATE) ||
@@ -1051,6 +1074,12 @@ bool radio_update(radio_t* const radio)
 	if (radio->update_cb) {
 		radio->update_cb(changed);
 	}
+
+	radio->regs_dirty = 0;
+	p20_set(7, 0);
+	//nvic_enable_irq(NVIC_USB0_IRQ);
+
+	p20_set(6, 0);
 	return (changed != 0);
 }
 

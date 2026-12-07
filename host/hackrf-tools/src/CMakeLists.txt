@@ -23,6 +23,7 @@ option(ENABLE_HACKRF_SWEEP
 find_package(FFTW3f)
 
 set(TOOLS
+    hackrf_race
     hackrf_transfer
     hackrf_spiflash
     hackrf_cpldjtag

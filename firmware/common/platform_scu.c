@@ -443,12 +443,13 @@ const platform_scu_t* platform_scu(void)
 #endif
 
 	/* SCT */
+	/* Disable so we can use the pins for debug
 	scu.CTOUT_8  = (P7_7);
 	scu.CTOUT_11 = (P7_6);
 	scu.CTOUT_12 = (P7_5);
 	scu.CTOUT_13 = (P7_4);
 	scu.CTOUT_14 = (P7_0);
-	scu.CTOUT_PINCFG  = (SCU_CONF_EPUN_DIS_PULLUP | SCU_CONF_EHS_FAST | SCU_CONF_FUNCTION1);
+	scu.CTOUT_PINCFG  = (SCU_CONF_EPUN_DIS_PULLUP | SCU_CONF_EHS_FAST | SCU_CONF_FUNCTION1);*/
 
 	scu.PINMUX_ISP = (P2_7);  /* GPIO0[7] */
 

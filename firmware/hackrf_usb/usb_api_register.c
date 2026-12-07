@@ -346,14 +346,17 @@ usb_request_status_t usb_vendor_request_write_radio_reg(
 	usb_endpoint_t* const endpoint,
 	const usb_transfer_stage_t stage)
 {
+	p20_set(1, 1);
 	uint8_t bank;
 	if (stage == USB_TRANSFER_STAGE_SETUP) {
 		bank = endpoint->setup.index;
 		if (bank >= RADIO_NUM_BANKS) {
+			p20_set(1, 0);
 			return USB_REQUEST_STATUS_STALL;
 		}
 		uint8_t num_regs = endpoint->setup.length / 9;
 		if ((num_regs == 0) || (num_regs > RADIO_NUM_REGS)) {
+			p20_set(1, 0);
 			return USB_REQUEST_STATUS_STALL;
 		}
 		usb_transfer_schedule_block(
@@ -379,11 +382,13 @@ usb_request_status_t usb_vendor_request_write_radio_reg(
 			radio_error_t result =
 				radio_reg_write(&radio, bank, address, value);
 			if (result != RADIO_OK) {
+				p20_set(1, 0);
 				return USB_REQUEST_STATUS_STALL;
 			}
 		}
 		usb_transfer_schedule_ack(endpoint->in);
 	}
+	p20_set(1, 0);
 	return USB_REQUEST_STATUS_OK;
 }
 
@@ -391,6 +396,16 @@ usb_request_status_t usb_vendor_request_read_radio_reg(
 	usb_endpoint_t* const endpoint,
 	const usb_transfer_stage_t stage)
 {
+	p20_set(2, 1);
+
+	/*if (radio.regs_dirty != 0) {
+		p20_set(4, 1);
+		p20_set(2, 0);
+		return USB_REQUEST_STATUS_NAK;
+	} else {
+		p20_set(4, 0);
+	}*/
+
 	if (stage == USB_TRANSFER_STAGE_SETUP) {
 		uint8_t bank = endpoint->setup.index;
 		uint8_t address = endpoint->setup.value;
@@ -414,6 +429,9 @@ usb_request_status_t usb_vendor_request_read_radio_reg(
 			NULL);
 		usb_transfer_schedule_ack(endpoint->out);
 	}
+
+	p20_set(2, 0);
+
 	return USB_REQUEST_STATUS_OK;
 }
 
