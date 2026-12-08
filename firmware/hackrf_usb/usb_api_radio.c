@@ -159,7 +159,7 @@ usb_request_status_t usb_vendor_request_set_radio_sample_rate(
 		// TODO For now we just set both as we don't currently have a
 		// public-facing API to define independent transmission
 		// and reception configurations for the radio.
-		radio_reg_write(
+		/*radio_reg_write(
 			&radio,
 			RADIO_BANK_REQUESTED,
 			RADIO_RESAMPLE_RX,
@@ -168,13 +168,14 @@ usb_request_status_t usb_vendor_request_set_radio_sample_rate(
 			&radio,
 			RADIO_BANK_REQUESTED,
 			RADIO_RESAMPLE_TX,
-			resample_n);
+			resample_n);*/
 		// TODO this is the better solution
-		/*radio_reg_write(
+		radio_reg_write(
 			&radio,
 			RADIO_BANK_REQUESTED,
 			RADIO_RESAMPLE_RATE,
-			resample_n);*/
+			resample_n);
+
 		radio_reg_write(
 			&radio,
 			RADIO_BANK_REQUESTED,
@@ -246,7 +247,7 @@ usb_request_status_t usb_vendor_request_get_radio_sample_rate(
 		// whether we need to return RADIO_RESAMPLE_RX or
 		// RADIO_RESAMPLE_TX. If there is no transceiver mode applied, get
 		// the most recently requested mode.
-		opmode = radio_reg_read(&radio, RADIO_BANK_APPLIED, RADIO_OPMODE);
+		/*opmode = radio_reg_read(&radio, RADIO_BANK_APPLIED, RADIO_OPMODE);
 		if (opmode == RADIO_UNSET) {
 			opmode =
 				radio_reg_read(&radio, RADIO_BANK_REQUESTED, RADIO_OPMODE);
@@ -259,9 +260,9 @@ usb_request_status_t usb_vendor_request_get_radio_sample_rate(
 		default:
 			resample_reg = RADIO_RESAMPLE_RX;
 			break;
-		}
+		}*/
 		// TODO this is the better solution
-		//resample_reg = RADIO_RESAMPLE_RATE;
+		resample_reg = RADIO_RESAMPLE_RATE;
 
 		// Return the currently applied sample and resample rates.
 		sample_rate =

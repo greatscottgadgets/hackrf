@@ -338,7 +338,7 @@ static uint32_t radio_update_sample_rate(radio_t* const radio, uint64_t* bank)
 
 	// TODO this is exceedingly dodgy and does not handle the case where there
 	// is not yet a tx or rx mode. it simply defaults to rx.
-	const uint64_t previous_opmode = radio->config[RADIO_BANK_APPLIED][RADIO_OPMODE];
+	/*const uint64_t previous_opmode = radio->config[RADIO_BANK_APPLIED][RADIO_OPMODE];
 	uint64_t opmode = bank[RADIO_OPMODE];
 	if (opmode == RADIO_UNSET) {
 		opmode = previous_opmode;
@@ -376,20 +376,22 @@ static uint32_t radio_update_sample_rate(radio_t* const radio, uint64_t* bank)
 #endif
 			radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RX] = n;
 		}
-	}
+	}*/
 
 	// TODO this is a better solution
-	/*previous_n = radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE];
+	previous_n = radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE];
 	requested_n = bank[RADIO_RESAMPLE_RATE];
 	n = compute_resample_log(radio->config_mode, rate, requested_n);
 	if (n != radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE]) {
 #ifdef IS_PRALINE
 		if (IS_PRALINE) {
+			// TODO this, however, is not great
+			fpga_set_rx_decimation_ratio(&fpga, n);
 			fpga_set_tx_interpolation_ratio(&fpga, n);
 		}
 #endif
 		radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE] = n;
-	}*/
+	}
 
 	new_n = (n != previous_n);
 	afe_rate = rate << n;
@@ -427,16 +429,16 @@ static fp_40_24_t compute_offset(radio_t* const radio, uint64_t opmode, uint64_t
 	const fp_28_36_t mcu_rate = radio->config[RADIO_BANK_APPLIED][RADIO_SAMPLE_RATE];
 
 	// TODO again, same problem that opmode is not always going to be available or correct for the context
-	switch (opmode) {
+	/*switch (opmode) {
 	case TRANSCEIVER_MODE_TX:
 	case TRANSCEIVER_MODE_SS:
 		n = radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_TX];
 		break;
 	default:
 		n = radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RX];
-	}
+	}*/
 	// TODO this is a better solution
-	//n = radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE];
+	n = radio->config[RADIO_BANK_APPLIED][RADIO_RESAMPLE_RATE];
 
 	if ((rotation != 0) && (rotation != RADIO_UNSET) && (mcu_rate != RADIO_UNSET) &&
 	    (n != RADIO_UNSET)) {
@@ -1234,6 +1236,8 @@ bool radio_supports_register(radio_t* const radio, radio_register_t reg)
 		break;
 	case RADIO_CONFIG_HALF_PRECISION:
 		// Half-precision config supports all registers, for now.
+		unsupported = (1 << RADIO_ROTATION) | (1 << RADIO_RESAMPLE_RX) |
+			(1 << RADIO_RESAMPLE_TX) | (1 << RADIO_RESAMPLE_RATE);
 		return true;
 #endif
 	default:

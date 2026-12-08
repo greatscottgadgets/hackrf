@@ -180,9 +180,10 @@ typedef enum {
 #define RADIO_UNSET    (0xffffffffffffffff)
 
 /* register groups for bitfield convenience */
-#define RADIO_REG_GROUP_RATE                                   \
-	((1 << RADIO_SAMPLE_RATE) | (1 << RADIO_RESAMPLE_TX) | \
-	 (1 << RADIO_RESAMPLE_RX) | (1 << RADIO_RESAMPLE_RATE) | (1 << RADIO_CLOCK_CORRECTION))
+#define RADIO_REG_GROUP_RATE                                     \
+	((1 << RADIO_SAMPLE_RATE) | (1 << RADIO_RESAMPLE_TX) |   \
+	 (1 << RADIO_RESAMPLE_RX) | (1 << RADIO_RESAMPLE_RATE) | \
+	 (1 << RADIO_CLOCK_CORRECTION))
 #define RADIO_REG_GROUP_FREQ                                                             \
 	((1 << RADIO_FREQUENCY_RF) | (1 << RADIO_FREQUENCY_IF) |                         \
 	 (1 << RADIO_FREQUENCY_LO) | (1 << RADIO_IMAGE_REJECT) | (1 << RADIO_ROTATION) | \
