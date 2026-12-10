@@ -24,8 +24,10 @@
 
 MEMORY
 {
-	/* rom is really the shadow region that points to SPI flash or elsewhere */
-	rom (rx)  : ORIGIN = 0x00000000, LENGTH =  1M
+	/* First 96KB of shadow region maps to either flash or local SRAM 1. */
+	shadow_flash_or_ram (rx) : ORIGIN = 0x00000000, LENGTH = 96K
+	/* Remainder of shadow region maps only to the rest of the 1MB flash. */
+	shadow_flash_only (rx)   : ORIGIN = 0x00018000, LENGTH = 928K
 	ram_local1 (rwx) : ORIGIN = 0x10000000, LENGTH =  64K
 	ram_usb (rw) : ORIGIN = 0x10010000, LENGTH = 32K
 	ram_local2 (rwx) : ORIGIN = 0x10080000, LENGTH =  32K
