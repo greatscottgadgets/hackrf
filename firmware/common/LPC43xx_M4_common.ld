@@ -89,8 +89,17 @@ SECTIONS
 		PROVIDE(__m0_end__ = .);
 	} >shadow_relocatable
 
-	. = ALIGN(4);
-	_etext = .;
+	.relocated_text : {
+		. = ALIGN(4);
+		PROVIDE(reloc_code = .);
+		*(.movable*)
+		. = ALIGN(4);
+	} >relocated_code AT >shadow_relocatable
+
+	PROVIDE(reloc_src = LOADADDR(.relocated_text));
+	PROVIDE(reloc_end = reloc_src + SIZEOF(.relocated_text));
+
+	_etext = reloc_end;
 
 	. = ORIGIN(ram_local2);
 

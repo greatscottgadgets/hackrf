@@ -32,7 +32,8 @@ MEMORY
 	shadow_flash_only (rx)   : ORIGIN = 0x00020000, LENGTH = 896K
 	ram_local1 (rwx) : ORIGIN = 0x10000000, LENGTH =  96K
 	ram_usb(rw) : ORIGIN = 0x10018000, LENGTH = 32K
-	ram_local2 (rwx) : ORIGIN = 0x10080000, LENGTH =  64K
+	ram_local2 (rwx) : ORIGIN = 0x10080000, LENGTH = 48K
+	relocated_code (rwx) : ORIGIN = 0x1008C000, LENGTH = 16K
 	ram_sleep (rwx) : ORIGIN = 0x10090000, LENGTH = 8K
 }
 

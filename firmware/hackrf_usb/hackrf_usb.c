@@ -91,6 +91,10 @@
 	#include "usb_api_cpld.h"
 #endif
 
+extern uint32_t reloc_code;
+extern uint32_t reloc_src;
+extern uint32_t reloc_end;
+
 extern uint32_t __m0_start__;
 extern uint32_t __m0_end__;
 extern uint32_t __ram_m0_start__;
@@ -257,6 +261,12 @@ void usb_set_descriptor_by_serial_number(void)
 	}
 }
 
+static void relocate_code(void)
+{
+	size_t reloc_len = ((uint32_t) &reloc_end - (uint32_t) &reloc_src);
+	memcpy(&reloc_code, &reloc_src, reloc_len);
+}
+
 static void m0_rom_to_ram(void)
 {
 	uint32_t* dest = &__ram_m0_start__;
@@ -419,6 +429,9 @@ void radio_changed(const uint32_t changed)
 
 int main(void)
 {
+	// Relocate code that needs to be moved.
+	relocate_code();
+
 	// Copy M0 image from ROM before SPIFI is disabled
 	m0_rom_to_ram();
 
