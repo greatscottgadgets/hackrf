@@ -87,7 +87,7 @@ SECTIONS
 		KEEP(*(.m0_bin*));
 		. = ALIGN(4);
 		PROVIDE(__m0_end__ = .);
-	} >shadow_flash_or_ram
+	} >shadow_relocatable
 
 	. = ALIGN(4);
 	_etext = .;

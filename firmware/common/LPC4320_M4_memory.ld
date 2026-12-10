@@ -24,8 +24,10 @@
 
 MEMORY
 {
-	/* First 96KB of shadow region maps to either flash or local SRAM 1. */
-	shadow_flash_or_ram (rx) : ORIGIN = 0x00000000, LENGTH = 96K
+	/* First 64KB of shadow region maps to either flash or local SRAM 1. */
+	shadow_flash_or_ram (rx) : ORIGIN = 0x00000000, LENGTH = 64K
+	/* Next 32KB is relocated at startup, and is then reused as ram_usb. */
+	shadow_relocatable (r)   : ORIGIN = 0x00010000, LENGTH = 32K
 	/* Remainder of shadow region maps only to the rest of the 1MB flash. */
 	shadow_flash_only (rx)   : ORIGIN = 0x00018000, LENGTH = 928K
 	ram_local1 (rwx) : ORIGIN = 0x10000000, LENGTH =  64K
