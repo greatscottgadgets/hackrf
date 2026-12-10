@@ -95,10 +95,9 @@ extern uint32_t reloc_code;
 extern uint32_t reloc_src;
 extern uint32_t reloc_end;
 
-extern uint32_t __m0_start__;
-extern uint32_t __m0_end__;
-extern uint32_t __ram_m0_start__;
-extern uint32_t _etext_ram, _text_ram, _etext_rom;
+extern uint32_t m0_code;
+extern uint32_t m0_src;
+extern uint32_t m0_end;
 
 static usb_request_handler_fn vendor_request_handler[] = {
 	NULL,
@@ -265,20 +264,8 @@ static void relocate_code(void)
 {
 	size_t reloc_len = ((uint32_t) &reloc_end - (uint32_t) &reloc_src);
 	memcpy(&reloc_code, &reloc_src, reloc_len);
-}
-
-static void m0_rom_to_ram(void)
-{
-	uint32_t* dest = &__ram_m0_start__;
-
-	// Calculate the base address of ROM
-	uint32_t base = (uint32_t) (&_etext_rom - (&_etext_ram - &_text_ram));
-
-	// M0 image location, relative to the start of ROM
-	uint32_t src = (uint32_t) &__m0_start__;
-
-	uint32_t len = (uint32_t) &__m0_end__ - (uint32_t) src;
-	memcpy(dest, (uint32_t*) (base + src), len);
+	size_t m0_len = ((uint32_t) &m0_end - (uint32_t) &m0_src);
+	memcpy(&m0_code, &m0_src, m0_len);
 }
 
 #if defined(IS_PRALINE) && !(defined(DFU_MODE) || defined(RAM_MODE))
@@ -432,9 +419,6 @@ int main(void)
 	// Relocate code that needs to be moved.
 	relocate_code();
 
-	// Copy M0 image from ROM before SPIFI is disabled
-	m0_rom_to_ram();
-
 	// This will be cleared if any self-test check fails.
 	selftest.report.pass = true;
 
@@ -510,7 +494,7 @@ int main(void)
 
 	/* Wake the M0 */
 	ipc_halt_m0();
-	ipc_start_m0((uint32_t) &__ram_m0_start__);
+	ipc_start_m0((uint32_t) &m0_code);
 
 #ifdef IS_NOT_PRALINE
 	if (IS_NOT_PRALINE) {

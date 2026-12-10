@@ -83,11 +83,14 @@ SECTIONS
 	} >shadow_flash_or_ram
 
 	.m0_text : {
-		PROVIDE(__m0_start__ = .);
+		. = ALIGN(4);
+		PROVIDE(m0_code = .);
 		KEEP(*(.m0_bin*));
 		. = ALIGN(4);
-		PROVIDE(__m0_end__ = .);
-	} >shadow_relocatable
+	} > ram_m0 AT >shadow_relocatable
+
+	PROVIDE(m0_src = LOADADDR(.m0_text));
+	PROVIDE(m0_end = m0_src + SIZEOF(.m0_text));
 
 	.relocated_text : {
 		. = ALIGN(4);
