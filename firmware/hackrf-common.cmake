@@ -92,6 +92,7 @@ SET(LDSCRIPT_M4_MCU "${PATH_HACKRF_FIRMWARE_COMMON}/${MCU_PARTNO}_M4_memory.ld")
 SET(LDSCRIPT_M4_MEM "${PATH_HACKRF_FIRMWARE_COMMON}/LPC43xx_M4_memory.ld")
 SET(LDSCRIPT_M4_ROM "${PATH_HACKRF_FIRMWARE_COMMON}/LPC43xx_M4_rom_to_ram.ld")
 SET(LDSCRIPT_M4_RAM "${PATH_HACKRF_FIRMWARE_COMMON}/LPC43xx_M4_ram_only.ld")
+SET(LDSCRIPT_M4_COM "${PATH_HACKRF_FIRMWARE_COMMON}/LPC43xx_M4_common.ld")
 SET(LDSCRIPT_M0_MEM "${PATH_HACKRF_FIRMWARE_COMMON}/LPC43xx_M0_memory.ld")
 SET(LDSCRIPT_M0 "${LIBOPENCM3}/lib/lpc43xx/m0/libopencm3_lpc43xx_m0.ld")
 
@@ -120,7 +121,7 @@ set(BUILD_SHARED_LIBS OFF)
 include_directories("${LIBOPENCM3}/include/")
 include_directories("${PATH_HACKRF_FIRMWARE_COMMON}")
 
-macro(DeclareTarget project_name variant_suffix cflags ldflags)
+macro(DeclareTarget project_name variant_suffix cflags ldflags ldscript)
 	# Generate M0 bin from elf
 	add_custom_command(
 		OUTPUT ${project_name}${variant_suffix}_m0.bin
@@ -150,6 +151,7 @@ macro(DeclareTarget project_name variant_suffix cflags ldflags)
 	set_target_properties(${project_name}${variant_suffix}_objects PROPERTIES COMPILE_FLAGS "${cflags}")
 	add_executable(${project_name}${variant_suffix}.elf $<TARGET_OBJECTS:${project_name}${variant_suffix}_objects> ${OBJ_M4})
 	add_dependencies(${project_name}${variant_suffix}.elf libopencm3_${project_name})
+	set_target_properties(${project_name}${variant_suffix}.elf PROPERTIES LINK_DEPENDS "${LDSCRIPT_M4_MCU};${LDSCRIPT_M4_MEM};${LDSCRIPT_M4_COM};${ldscript}")
 
 	target_link_libraries(
 		${project_name}${variant_suffix}.elf
@@ -262,6 +264,7 @@ macro(DeclareTargets)
 
 	add_executable(${PROJECT_NAME}_m0.elf ${SRC_M0})
 	add_dependencies(${PROJECT_NAME}_m0.elf libopencm3_${PROJECT_NAME})
+	set_target_properties(${PROJECT_NAME}_m0.elf PROPERTIES LINK_DEPENDS "${LDSCRIPT_M0_MEM};${LDSCRIPT_M0}")
 
 	target_link_libraries(
 		${PROJECT_NAME}_m0.elf
@@ -273,9 +276,9 @@ macro(DeclareTargets)
 	set_target_properties(${PROJECT_NAME}_m0.elf PROPERTIES COMPILE_FLAGS "${CFLAGS_M0}")
 	set_target_properties(${PROJECT_NAME}_m0.elf PROPERTIES LINK_FLAGS "${LDFLAGS_M0}")
 
-	DeclareTarget("${PROJECT_NAME}" "" "${CFLAGS_M4}" "${LDFLAGS_M4}")
-	DeclareTarget("${PROJECT_NAME}" "_ram" "${CFLAGS_M4_RAM} -DRAM_MODE" "${LDFLAGS_M4_RAM}")
-	DeclareTarget("${PROJECT_NAME}" "_dfu" "${CFLAGS_M4_RAM} -DDFU_MODE" "${LDFLAGS_M4_RAM}")
+	DeclareTarget("${PROJECT_NAME}" "" "${CFLAGS_M4}" "${LDFLAGS_M4}" "${LDSCRIPT_M4_ROM}")
+	DeclareTarget("${PROJECT_NAME}" "_ram" "${CFLAGS_M4_RAM} -DRAM_MODE" "${LDFLAGS_M4_RAM}" "${LDSCRIPT_M4_RAM}")
+	DeclareTarget("${PROJECT_NAME}" "_dfu" "${CFLAGS_M4_RAM} -DDFU_MODE" "${LDFLAGS_M4_RAM}" "${LDSCRIPT_M4_RAM}")
 
 	add_custom_target(
 		${PROJECT_NAME}.dfu ${DFU_ALL}
