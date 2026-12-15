@@ -731,7 +731,7 @@ int tx_callback(hackrf_transfer* transfer)
 			break;
 		}
 		bytes_read = bytes_to_read;
-		fprintf(stderr, "bytes_read: %u  bytes_to_read: %u  amplitude: %u\n", bytes_read, bytes_to_read, amplitude);
+		//fprintf(stderr, "bytes_read: %u  bytes_to_read: %u  amplitude: %u\n", bytes_read, bytes_to_read, amplitude);
 	} else {
 		/* Read samples from file. */
 		bytes_read = fread(transfer->buffer, 1, bytes_to_read, file);
@@ -874,7 +874,7 @@ static void tx_complete_callback(hackrf_transfer* transfer, int success)
 	byte_count += transfer->valid_length;
 	stream_power += sum;
 
-	fprintf(stderr, "byte_count:  %u  valid_length: %u  stream_power: %llu  sum: %llu  \n", byte_count, transfer->valid_length, stream_power, sum);
+	//fprintf(stderr, "byte_count:  %u  valid_length: %u  stream_power: %llu  sum: %llu  \n", byte_count, transfer->valid_length, stream_power, sum);
 }
 
 static void flush_callback(void* flush_ctx, int success)
@@ -1698,26 +1698,27 @@ int main(int argc, char** argv)
 	result = hackrf_radio_read_register(device, 1, RADIO_RESAMPLE_RATE, &requested_resample_rate);
 	result = hackrf_radio_read_register(device, 1, RADIO_AFE_RATE, &requested_afe_rate);
 
-	printf("\n");
-	printf("  radio_sample_rate: %" PRIi64 " \t requested: %" PRIi64 "\n",
+	fprintf(stderr, "\n");
+	fprintf(stderr, "  radio_sample_rate: %" PRIi64 " \t requested: %" PRIi64 "\n",
 	       FP_SR(radio_sample_rate),
 	       FP_SR(requested_sample_rate));
-	printf("  radio_afe_rate:    %" PRIi64 " \t requested: %" PRIi64 "\n",
+	fprintf(stderr, "  radio_afe_rate:    %" PRIi64 " \t requested: %" PRIi64 "\n",
 	       FP_SR(radio_afe_rate),
 	       FP_SR(requested_afe_rate));
-	printf("  radio_resample_tx:  %" PRIi64 " \t requested: %" PRIi64 "\n",
+	fprintf(stderr, "  radio_resample_tx:  %" PRIi64 " \t requested: %" PRIi64 "\n",
 	       radio_resample_tx,
 	       requested_resample_tx);
-	printf("  radio_resample_rx:  %" PRIi64 " \t requested: %" PRIi64 "\n",
+	fprintf(stderr, "  radio_resample_rx:  %" PRIi64 " \t requested: %" PRIi64 "\n",
 	       radio_resample_rx,
 	       requested_resample_rx);
-	printf("  radio_resample_rate:  %" PRIi64 " \t requested: %" PRIi64 "\n",
+	fprintf(stderr, "  radio_resample_rate:  %" PRIi64 " \t requested: %" PRIi64 "\n",
 	       radio_resample_rate,
 	       requested_resample_rate);
-	printf("\n");
+	fprintf(stderr, "\n");
 
 	// via api
 	/*uint64_t*/ radio_resample_rate = 0;
+	// TODO this will fail on older firmware versions, we don't want that!
 	result = hackrf_radio_get_sample_rate(
 		device,
 		&radio_sample_rate,
@@ -1729,10 +1730,10 @@ int main(int argc, char** argv)
 			result);
 		return EXIT_FAILURE;
 	}
-	printf("  sample_rate: %" PRIu64 " \t resample_rate: %" PRIu64 "\n",
+	fprintf(stderr, "  sample_rate: %" PRIu64 " \t resample_rate: %" PRIu64 "\n",
 	       FP_SR(radio_sample_rate),
 	       radio_resample_rate);
-	printf("\n");
+	fprintf(stderr, "\n");
 
 	if (baseband_filter_bw) {
 		fprintf(stderr,
@@ -1855,7 +1856,7 @@ int main(int argc, char** argv)
 	}
 
 	gettimeofday(&t_start, NULL);
-	gettimeofday(&time_start, NULL);
+	gettimeofday(&time_start, NULL); // TODO why do we have both t_start and time_start ?
 
 	fprintf(stderr, "Stop with Ctrl-C\n");
 

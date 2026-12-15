@@ -2613,6 +2613,7 @@ extern ADDAPI int ADDCALL hackrf_radio_set_sample_rate(
 
 /**
  * Get the radio sample rate.
+ * TODO this will fail on older firmware versions, it needs to fall back gracefully.
  *
  * @param[in] device device to configure
  * @param[out] sample_rate samples per second

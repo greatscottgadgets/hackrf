@@ -68,15 +68,15 @@ int radio_limits(uint8_t board_id, enum radio_config_mode mode, radio_limits_t* 
 		limits->frequency_rf.max = 6000000000; /* 6 GHz TODO verify */
 
 		// MAX2831
-		limits->frequency_if.min = 2320000000; /* 2.32 GHz */
-		limits->frequency_if.max = 2580000000; /* 2.58 GHz */
-		limits->gain_if_rx.init = 16;          /* 16 dB */
-		limits->gain_if_rx.min = 0;            /* 0 dB */
-		limits->gain_if_rx.max = 33;           /* 33 dB */
-		limits->gain_if_rx.step = 16;          /* 16 dB */
-		limits->gain_if_tx.min = 0;            /* 0 dB */
-		limits->gain_if_tx.max = 31;           /* 31 dB */
-		limits->gain_if_tx.step = 1;           /* TODO 1dB */
+		limits->frequency_if.min = 2320000000;  /* 2.32 GHz */
+		limits->frequency_if.max = 2580000000;  /* 2.58 GHz */
+		limits->gain_if_rx.init = 16;           /* 16 dB */
+		limits->gain_if_rx.min = 0;             /* 0 dB */
+		limits->gain_if_rx.max = 33;            /* 33 dB */
+		limits->gain_if_rx.step = 16;           /* 16 dB */
+		limits->gain_if_tx.min = 0;             /* 0 dB */
+		limits->gain_if_tx.max = 31;            /* 31 dB */
+		limits->gain_if_tx.step = 1;            /* TODO 1dB */
 		// + Narrowband Filter + FPGA
 		limits->bb_bandwidth_rx.min = 1500000;  /* 1.5 MHz */
 		limits->bb_bandwidth_rx.max = 31100000; /* 31.1 MHz */
@@ -90,21 +90,36 @@ int radio_limits(uint8_t board_id, enum radio_config_mode mode, radio_limits_t* 
 			limits->sample_rate.max = 20000000; /*  20 MSa/s */
 			limits->resample_rate.min = 1;
 			limits->resample_rate.max = 32;
-			limits->cw_max_amplitude = 127;
 			break;
 		case RADIO_CONFIG_EXT_PRECISION_RX:
 		case RADIO_CONFIG_EXT_PRECISION_TX:
-			limits->sample_rate.min = 200000;  /* 0.2 MSa/s */
-			limits->sample_rate.max = 2500000; /*  20 MSa/s */
+			limits->sample_rate.min = 200000;   /* 0.2 MSa/s */
+			limits->sample_rate.max = 2500000;  /* 2.5 MSa/s */
 			limits->resample_rate.min = 16;
 			limits->resample_rate.max = 128;
-			limits->cw_max_amplitude = 4095;
 			break;
 		case RADIO_CONFIG_HALF_PRECISION:
 			limits->sample_rate.min = 200000;   /* 0.2 MSa/s */
-			limits->sample_rate.max = 40000000; /*  40 MSa/s */
+			limits->sample_rate.max = 40000000; /* 40 MSa/s */
 			limits->resample_rate.min = 1;
 			limits->resample_rate.max = 1;
+			break;
+		default:
+			return HACKRF_ERROR_INVALID_PARAM;
+		}
+
+		// hackrf_transfer - TODO specify as enob bits rather or rename to max_amplitude?
+		switch (mode) {
+		case RADIO_CONFIG_STANDARD:
+			limits->cw_max_amplitude = 127;
+			break;
+		case RADIO_CONFIG_EXT_PRECISION_RX:
+			limits->cw_max_amplitude = 1023; // TODO
+			break;
+		case RADIO_CONFIG_EXT_PRECISION_TX:
+			limits->cw_max_amplitude = 2047;
+			break;
+		case RADIO_CONFIG_HALF_PRECISION:
 			limits->cw_max_amplitude = 7;
 			break;
 		default:
@@ -112,8 +127,8 @@ int radio_limits(uint8_t board_id, enum radio_config_mode mode, radio_limits_t* 
 		}
 
 	} else {
-		limits->frequency_rf.min = 1000000;    /* 1 MHz */
-		limits->frequency_rf.max = 6000000000; /* 6 GHz */
+		limits->frequency_rf.min = 1000000;     /* 1 MHz */
+		limits->frequency_rf.max = 6000000000;  /* 6 GHz */
 
 		// MAX2837, MAX2839
 		limits->frequency_if.min = 2170000000;  /* 2.17 GHz */
@@ -131,11 +146,12 @@ int radio_limits(uint8_t board_id, enum radio_config_mode mode, radio_limits_t* 
 		limits->bb_bandwidth_tx.max = 28000000; /* 28 MHz */
 
 		// Si5351A CLK1 (SGPIO_CLK) -> MCU SGPIO + XC2C64A (div2) + MAX5864 (div2)
-		limits->sample_rate.min = 2000000;  /*   2 MSa/s */
-		limits->sample_rate.max = 20000000; /*  20 MSa/s */
+		limits->sample_rate.min = 2000000;      /*  2 MSa/s */
+		limits->sample_rate.max = 20000000;     /* 20 MSa/s */
 		limits->resample_rate.min = 1;
 		limits->resample_rate.max = 1;
 
+		// hackrf_transfer - TODO specify as enob rather or rename to max_amplitude?
 		limits->cw_max_amplitude = 127;
 	}
 
