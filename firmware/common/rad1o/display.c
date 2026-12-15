@@ -20,7 +20,7 @@ static struct gpio gpio_lcd_reset = GPIO(5, 17); /* P9_4 */
 
 static void rotate(void);
 
-static uint8_t lcdBuffer[RESX * RESY];
+extern uint8_t lcdBuffer[RESX * RESY];
 
 static bool isTurned;
 

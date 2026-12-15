@@ -35,6 +35,10 @@ MEMORY
 	 * benefit of having two 16KB blocks addressable simultaneously
 	 * (on two different buses of the AHB multilayer matrix) */
 	ram_samp (rwx)     : ORIGIN = 0x20008000, LENGTH = 32K
+	/* rad1o badge LCD buffer. Uses RAM only present on the LPC4330,
+	 * but included here for UNIVERSAL builds, which target LPC4320
+	 * and won't access this region on a non-rad1o board. */
+	ram_lcd (rwx) : ORIGIN = 0x10088000, LENGTH = 32K
 }
 
 lz4_in_buf = ORIGIN(ram_lz4_in);
@@ -42,3 +46,4 @@ lz4_out_buf = ORIGIN(ram_lz4_out);
 usb_samp_buffer = ORIGIN(ram_samp);
 usb_bulk_buffer = ORIGIN(ram_usb);
 m0_state = ORIGIN(ram_shared);
+lcdBuffer = ORIGIN(ram_lcd);

@@ -36,7 +36,7 @@ MEMORY
 	/* The remainder of local SRAM 1, corresponding to shadow_overwritten. */
 	ram_usb (rw)             : ORIGIN = 0x10018000, LENGTH = 32K
 	/* The part of local SRAM 2 used for general variables. */
-	ram_data (rwx)           : ORIGIN = 0x10080000, LENGTH = 48K
+	ram_data (rwx)           : ORIGIN = 0x10080000, LENGTH = 16K
 	/* The remainder of local SRAM 2, used for relocated M4 code. */
 	ram_relocated_code (rwx) : ORIGIN = 0x1008C000, LENGTH = 16K
 	/* Battery-backed sleep RAM (not currently used). */
