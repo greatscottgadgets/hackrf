@@ -1479,6 +1479,10 @@ int main(int argc, char** argv)
 		}
 
 		if (transmit || signalsource) {
+			if (!flush_complete) {
+				fprintf(stderr,
+					"transmit error: failed to flush remaining data\n");
+			}
 			result = hackrf_stop_tx(device);
 			if (result != HACKRF_SUCCESS) {
 				fprintf(stderr,
