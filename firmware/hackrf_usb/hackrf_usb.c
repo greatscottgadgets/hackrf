@@ -91,10 +91,7 @@
 	#include "usb_api_cpld.h"
 #endif
 
-extern uint32_t __m0_start__;
-extern uint32_t __m0_end__;
-extern uint32_t __ram_m0_start__;
-extern uint32_t _etext_ram, _text_ram, _etext_rom;
+extern uint8_t m0_code[];
 
 static usb_request_handler_fn vendor_request_handler[] = {
 	NULL,
@@ -257,20 +254,6 @@ void usb_set_descriptor_by_serial_number(void)
 	}
 }
 
-static void m0_rom_to_ram(void)
-{
-	uint32_t* dest = &__ram_m0_start__;
-
-	// Calculate the base address of ROM
-	uint32_t base = (uint32_t) (&_etext_rom - (&_etext_ram - &_text_ram));
-
-	// M0 image location, relative to the start of ROM
-	uint32_t src = (uint32_t) &__m0_start__;
-
-	uint32_t len = (uint32_t) &__m0_end__ - (uint32_t) src;
-	memcpy(dest, (uint32_t*) (base + src), len);
-}
-
 #if defined(IS_PRALINE) && !(defined(DFU_MODE) || defined(RAM_MODE))
 extern uint32_t _binary_fpga_bin_start;
 
@@ -419,9 +402,6 @@ void radio_changed(const uint32_t changed)
 
 int main(void)
 {
-	// Copy M0 image from ROM before SPIFI is disabled
-	m0_rom_to_ram();
-
 	// This will be cleared if any self-test check fails.
 	selftest.report.pass = true;
 
@@ -497,7 +477,7 @@ int main(void)
 
 	/* Wake the M0 */
 	ipc_halt_m0();
-	ipc_start_m0((uint32_t) &__ram_m0_start__);
+	ipc_start_m0((uint32_t) m0_code);
 
 #ifdef IS_NOT_PRALINE
 	if (IS_NOT_PRALINE) {

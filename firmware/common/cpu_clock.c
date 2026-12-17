@@ -31,6 +31,7 @@
 #include "delay.h"
 #include "i2c_bus.h"
 #include "i2c_lpc.h"
+#include "platform_detect.h"
 #include "si5351c.h"
 
 /* We start with the CPU clock at 96MHz */
