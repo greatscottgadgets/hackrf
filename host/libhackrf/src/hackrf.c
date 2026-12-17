@@ -54,10 +54,11 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSI
 	#define FROM_LE64(x) x
 #endif
 
+#define NO_TIMEOUT              0
 #define DEFAULT_REQUEST_TIMEOUT 100
+#define FPGA_BITSTREAM_TIMEOUT  500
 #define CPLD_WRITE_TIMEOUT      10000
 #define SPIFLASH_WRITE_TIMEOUT  50000 // W25Q32JV max chip erase time
-#define FPGA_BITSTREAM_TIMEOUT  500
 
 // TODO: Factor this into a shared #include so that firmware can use
 // the same values.
@@ -328,7 +329,7 @@ static int allocate_transfers(hackrf_device* const device)
 				TRANSFER_BUFFER_SIZE,
 				NULL,
 				device,
-				0);
+				NO_TIMEOUT);
 
 			if (device->transfers[transfer_index]->buffer == NULL) {
 				return HACKRF_ERROR_NO_MEM;
@@ -2428,7 +2429,7 @@ ADDAPI int ADDCALL hackrf_enable_tx_flush(
 		device->buffer_size,
 		hackrf_libusb_flush_callback,
 		device,
-		DEFAULT_REQUEST_TIMEOUT);
+		NO_TIMEOUT);
 
 	device->flush_transfer->flags = LIBUSB_TRANSFER_FREE_BUFFER;
 
