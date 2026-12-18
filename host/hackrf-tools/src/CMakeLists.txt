@@ -23,6 +23,7 @@ option(ENABLE_HACKRF_SWEEP
 find_package(FFTW3f)
 
 set(TOOLS
+    hackrf_race
     hackrf_transfer
     hackrf_spiflash
     hackrf_cpldjtag
@@ -66,6 +67,8 @@ else()
       "Not building hackrf_sweep tool. (Install FFTW, set ENABLE_HACKRF_SWEEP)"
   )
 endif()
+
+target_sources(hackrf_transfer PRIVATE radio_limits.c)
 
 if(WIN32)
   install(

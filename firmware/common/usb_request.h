@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <stddef.h>
+
 #include "usb_type.h"
 
 typedef enum {
@@ -40,6 +42,7 @@ typedef enum {
 typedef enum {
 	USB_REQUEST_STATUS_OK = 0,
 	USB_REQUEST_STATUS_STALL = 1,
+	USB_REQUEST_STATUS_NAK = 2,
 } usb_request_status_t;
 
 typedef usb_request_status_t (*usb_request_handler_fn)(
@@ -60,3 +63,9 @@ void usb_setup_complete(usb_endpoint_t* const endpoint);
 void usb_control_in_complete(usb_endpoint_t* const endpoint);
 
 void usb_control_out_complete(usb_endpoint_t* const endpoint);
+
+extern volatile usb_endpoint_t* NAK_ENDPOINT;
+extern volatile usb_transfer_stage_t NAK_STAGE;
+usb_request_status_t usb_request(
+	usb_endpoint_t* const endpoint,
+	const usb_transfer_stage_t stage);

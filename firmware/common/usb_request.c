@@ -27,7 +27,12 @@
 #include "usb.h"
 #include "usb_queue.h"
 
-static void usb_request(usb_endpoint_t* const endpoint, const usb_transfer_stage_t stage)
+volatile usb_endpoint_t* NAK_ENDPOINT = NULL;
+volatile usb_transfer_stage_t NAK_STAGE;
+
+/*static*/ usb_request_status_t usb_request(
+	usb_endpoint_t* const endpoint,
+	const usb_transfer_stage_t stage)
 {
 	usb_request_status_t status = USB_REQUEST_STATUS_STALL;
 	usb_request_handler_fn handler = 0;
@@ -54,10 +59,21 @@ static void usb_request(usb_endpoint_t* const endpoint, const usb_transfer_stage
 		status = handler(endpoint, stage);
 	}
 
-	if (status != USB_REQUEST_STATUS_OK) {
+	if (status == USB_REQUEST_STATUS_OK) {
+		// success, do nothing
+	} else if (status == USB_REQUEST_STATUS_NAK) {
+		p20_set(5, 1);
+		NAK_ENDPOINT = endpoint;
+		NAK_STAGE = stage;
+		// enable NAK interrupt
+		USB0_USBINTR_D |= USB0_USBINTR_D_NAKE;
+		p20_set(5, 0);
+	} else {
 		// USB 2.0 section 9.2.7 "Request Error"
 		usb_endpoint_stall(endpoint);
 	}
+
+	return status;
 }
 
 void usb_setup_complete(usb_endpoint_t* const endpoint)
@@ -72,24 +88,32 @@ void usb_setup_complete(usb_endpoint_t* const endpoint)
 
 void usb_control_out_complete(usb_endpoint_t* const endpoint)
 {
+	usb_request_status_t status;
+
 	const bool device_to_host = endpoint->setup.request_type >>
 		USB_SETUP_REQUEST_TYPE_DATA_TRANSFER_DIRECTION_shift;
 	if (device_to_host) {
-		usb_request(endpoint, USB_TRANSFER_STAGE_STATUS);
+		status = usb_request(endpoint, USB_TRANSFER_STAGE_STATUS);
 	} else {
-		usb_request(endpoint, USB_TRANSFER_STAGE_DATA);
+		status = usb_request(endpoint, USB_TRANSFER_STAGE_DATA);
 	}
-	usb_queue_transfer_complete(endpoint);
+	if (status != USB_REQUEST_STATUS_NAK) {
+		usb_queue_transfer_complete(endpoint);
+	}
 }
 
 void usb_control_in_complete(usb_endpoint_t* const endpoint)
 {
+	usb_request_status_t status;
+
 	const bool device_to_host = endpoint->setup.request_type >>
 		USB_SETUP_REQUEST_TYPE_DATA_TRANSFER_DIRECTION_shift;
 	if (device_to_host) {
-		usb_request(endpoint, USB_TRANSFER_STAGE_DATA);
+		status = usb_request(endpoint, USB_TRANSFER_STAGE_DATA);
 	} else {
-		usb_request(endpoint, USB_TRANSFER_STAGE_STATUS);
+		status = usb_request(endpoint, USB_TRANSFER_STAGE_STATUS);
 	}
-	usb_queue_transfer_complete(endpoint);
+	if (status != USB_REQUEST_STATUS_NAK) {
+		usb_queue_transfer_complete(endpoint);
+	}
 }

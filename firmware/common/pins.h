@@ -27,8 +27,12 @@
 extern "C" {
 #endif
 
+#include <stdint.h>
+
 void pins_shutdown(void);
 void pins_setup(void);
+
+void p20_set(const uint8_t index, const uint8_t value);
 
 #ifdef __cplusplus
 }
