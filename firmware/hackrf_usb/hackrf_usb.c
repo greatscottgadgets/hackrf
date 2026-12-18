@@ -91,10 +91,7 @@
 	#include "usb_api_cpld.h"
 #endif
 
-extern uint32_t __m0_start__;
-extern uint32_t __m0_end__;
-extern uint32_t __ram_m0_start__;
-extern uint32_t _etext_ram, _text_ram, _etext_rom;
+extern uint8_t m0_code[];
 
 static usb_request_handler_fn vendor_request_handler[] = {
 	NULL,
@@ -183,6 +180,7 @@ static usb_request_handler_fn vendor_request_handler[] = {
 	usb_vendor_request_read_radio_reg,
 	usb_vendor_request_get_buffer_size,
 	usb_vendor_request_read_temperature,
+	usb_vendor_request_lock_radio_reg,
 };
 
 static const uint32_t vendor_request_handler_count =
@@ -255,20 +253,6 @@ void usb_set_descriptor_by_serial_number(void)
 		usb_descriptor_string_serial_number[0] = 2;
 		usb_descriptor_string_serial_number[1] = USB_DESCRIPTOR_TYPE_STRING;
 	}
-}
-
-static void m0_rom_to_ram(void)
-{
-	uint32_t* dest = &__ram_m0_start__;
-
-	// Calculate the base address of ROM
-	uint32_t base = (uint32_t) (&_etext_rom - (&_etext_ram - &_text_ram));
-
-	// M0 image location, relative to the start of ROM
-	uint32_t src = (uint32_t) &__m0_start__;
-
-	uint32_t len = (uint32_t) &__m0_end__ - (uint32_t) src;
-	memcpy(dest, (uint32_t*) (base + src), len);
 }
 
 #if defined(IS_PRALINE) && !(defined(DFU_MODE) || defined(RAM_MODE))
@@ -419,9 +403,6 @@ void radio_changed(const uint32_t changed)
 
 int main(void)
 {
-	// Copy M0 image from ROM before SPIFI is disabled
-	m0_rom_to_ram();
-
 	// This will be cleared if any self-test check fails.
 	selftest.report.pass = true;
 
@@ -497,7 +478,7 @@ int main(void)
 
 	/* Wake the M0 */
 	ipc_halt_m0();
-	ipc_start_m0((uint32_t) &__ram_m0_start__);
+	ipc_start_m0((uint32_t) m0_code);
 
 #ifdef IS_NOT_PRALINE
 	if (IS_NOT_PRALINE) {
