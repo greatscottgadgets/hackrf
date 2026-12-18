@@ -1,8 +1,7 @@
 /*
- * Copyright 2012-2025 Great Scott Gadgets <info@greatscottgadgets.com>
- * Copyright 2012 Jared Boone <jared@sharebrained.com>
+ * Copyright 2026 Great Scott Gadgets <info@greatscottgadgets.com>
  *
- * This file is part of HackRF
+ * This file is part of HackRF.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,12 +19,23 @@
  * Boston, MA 02110-1301, USA.
  */
 
-SECTIONS
+#include <radio.h>
+#include <usb_request.h>
+#include <usb_type.h>
+
+#include "usb_queue.h"
+
+usb_request_status_t usb_vendor_request_set_radio_mode(
+	usb_endpoint_t* const endpoint,
+	const usb_transfer_stage_t stage)
 {
-	/* ROM-only section */
-    .rom_only : {
-        . = ALIGN(4);
-        KEEP(*(.rom_only))
-        . = ALIGN(4);
-    } > rom
+	if (stage == USB_TRANSFER_STAGE_SETUP) {
+		radio_config_mode_t mode = endpoint->setup.value;
+		if (!radio_set_config_mode(&radio, mode)) {
+			return USB_REQUEST_STATUS_STALL;
+		}
+		usb_transfer_schedule_ack(endpoint->in);
+	}
+
+	return USB_REQUEST_STATUS_OK;
 }
