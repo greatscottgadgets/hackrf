@@ -17,6 +17,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+REGION_ALIAS("shadow_relocated_code", shadow_non_preserved)
+
 INCLUDE LPC43xx_M4_common.ld
 
 PROVIDE(_text_ram = ORIGIN(ram_preserved_code));
@@ -30,5 +32,5 @@ SECTIONS
         . = ALIGN(4);
         KEEP(*(.rom_only))
         . = ALIGN(4);
-    } > shadow_flash_only
+    } > shadow_non_preserved
 }

@@ -31,6 +31,10 @@ MEMORY
 	shadow_overwritten (r)   : ORIGIN = 0x00010000, LENGTH = 32K
 	/* Remainder of shadow region maps only to the rest of the 1MB flash. */
 	shadow_flash_only (rx)   : ORIGIN = 0x00018000, LENGTH = 928K
+	/* In builds targeting flash, we can place data freely across the
+	 * boundary of shadow_overwritten / shadow_flash_only, so we also
+	 * offer these as a single shadow_non_preserved region. */
+	shadow_non_preserved (r) : ORIGIN = 0x00010000, LENGTH = 960K
 	/* The part of local SRAM 1, corresponding to shadow_preserved. */
 	ram_preserved_code (rwx) : ORIGIN = 0x10000000, LENGTH = 64K
 	/* The remainder of local SRAM 1, corresponding to shadow_overwritten. */

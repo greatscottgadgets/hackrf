@@ -114,7 +114,7 @@ SECTIONS
 		. = ALIGN(4);
 		*(.rodata*)	/* Read-only data */
 		. = ALIGN(4);
-	} >ram_relocated_code AT >shadow_overwritten
+	} >ram_relocated_code AT >shadow_relocated_code
 
 	PROVIDE(reloc_src = LOADADDR(.relocated));
 	PROVIDE(reloc_end = reloc_src + SIZEOF(.relocated));
