@@ -41,6 +41,7 @@
 
 #ifdef _WIN32
 	#include <windows.h>
+	#include <io.h>
 
 	#ifdef _MSC_VER
 
@@ -1145,12 +1146,18 @@ int main(int argc, char** argv)
 		if (transceiver_mode == TRANSCEIVER_MODE_RX) {
 			if (strcmp(path, "-") == 0) {
 				file = stdout;
+#ifdef _WIN32
+				_setmode(_fileno(stdout), _O_BINARY);
+#endif
 			} else {
 				file = fopen(path, "wb");
 			}
 		} else {
 			if (strcmp(path, "-") == 0) {
 				file = stdin;
+#ifdef _WIN32
+				_setmode(_fileno(stdin), _O_BINARY);
+#endif
 			} else {
 				file = fopen(path, "rb");
 			}
