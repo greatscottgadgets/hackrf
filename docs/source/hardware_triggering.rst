@@ -24,13 +24,13 @@ Use ``hackrf_info`` to discover the serial numbers of both HackRFs. Using the se
 
 * ``hackrf_transfer -H -d <serial number> -a 0 -l 32 -g 32 -r rx1.cs8``
 
-The command will print "Waiting for trigger..." until a trigger signal is detected on the device's trigger input.
+With ``-H``, ``hackrf_transfer`` prints "Waiting for trigger..." to standard error after a successful start if the host has not yet transferred any data. The message reports the host's transfer status. It does not confirm that a trigger edge has reached the device.
 
 In another terminal, use the serial number of the triggering HackRF One to initiate an operation to take place at the same time as the triggered operation. For example:
 
 * ``hackrf_transfer -d <serial number> -a 0 -l 32 -g 32 -r rx2.cs8``
 
-Note that no special argument is required to activate the trigger output.
+On HackRF One, no special argument is required to activate the trigger output. On HackRF Pro, first configure the desired SMA port as ``trigger_out`` using ``hackrf_clock``.
 
 Both ``hackrf_transfer`` commands will start sampling RF signals at the same time, accurate to less than one sample period.
 
@@ -41,6 +41,48 @@ Additional Devices
 Multiple HackRFs may be triggered by a single HackRF. Ensure that all the devices share a common ground and then connect one device's trigger output to the trigger inputs of the other devices (with jumpers connected via a breadboard, for example).
 
 Equipment other than a HackRF may be connected to a HackRF's trigger input or output. The trigger signal is a 3.3 V pulse that triggers on the rising edge.
+
+HackRF Pro Triggering Requirements
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Use ``hackrf_info`` to find the serial number of the HackRF Pro. Replace ``SERIAL`` with that number in the examples below.
+
+By default, P1 is the clock input and P2 is the clock output. Configure the port you intend to use before connecting the trigger source. To use P1 as the trigger input, run::
+
+    hackrf_clock -d SERIAL --p1 trigger_in
+
+Alternatively, to keep P1 available for an external clock, use P2 as the trigger input::
+
+    hackrf_clock -d SERIAL --p2 trigger_in
+
+Connect the trigger source to the selected port and ensure that the source and the HackRF Pro share a common ground.
+
+.. note::
+
+    A floating trigger input can cause unintended triggers. If a capture starts immediately with ``-H``, check that the source drives the selected input low between pulses.
+
+Testing HackRF Pro with an External 1 PPS Signal
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Use a source that provides one 3.3 V pulse per second (1 PPS), such as a GPS receiver with a compatible PPS output. Run the following Bash commands in an empty directory to avoid overwriting existing captures.
+
+First, capture ten files without hardware triggering::
+
+    for i in {1..10}; do
+        hackrf_transfer -d SERIAL -r "normal_$i.cs8" -s 10000000 -n 1000000
+    done
+
+Repeat the test with hardware triggering enabled::
+
+    for i in {1..10}; do
+        hackrf_transfer -H -d SERIAL -r "triggered_$i.cs8" -s 10000000 -n 1000000
+    done
+
+Each file contains 1,000,000 complex samples at 10 MS/s, or 100 ms of signal. Without ``-H``, each capture takes about 100 ms plus overhead.
+
+With ``-H``, each invocation waits for a rising edge before sampling. The first wait depends on when the loop starts. If the receiver is ready before each subsequent pulse, captures start about one second apart. The reported elapsed time includes the wait. Each file still contains only 100 ms of signal.
+
+For multi-receiver applications, a common trigger aligns the start of each capture. To keep the sample clocks synchronized throughout the capture, see :ref:`External Clock Interface <external_clock_interface>`.
 
 HackRF One Triggering Requirements
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
