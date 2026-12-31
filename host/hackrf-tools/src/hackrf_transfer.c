@@ -725,6 +725,7 @@ void sigalrm_callback_handler(int signum)
 #define PATH_FILE_MAX_LEN (FILENAME_MAX)
 #define DATE_TIME_MAX_LEN (32)
 
+
 int main(int argc, char** argv)
 {
 	int opt;
@@ -1329,6 +1330,11 @@ int main(int argc, char** argv)
 	gettimeofday(&time_start, NULL);
 
 	fprintf(stderr, "Stop with Ctrl-C\n");
+    if (hw_sync && (result == HACKRF_SUCCESS) && !do_exit && (byte_count == 0)) {
+	    fprintf(stderr, "Waiting for trigger...\n");
+    }
+
+// Set up an interval timer which will fire once per second.
 
 	// Set up an interval timer which will fire once per second.
 #ifdef _WIN32
